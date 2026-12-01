@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import {
   ArrowRight,
+  Crosshair,
   Home,
+  MoveHorizontal,
   Play,
   RotateCcw,
   User,
@@ -43,6 +45,7 @@ export function GameStage({
   onToggleMute,
 }: GameStageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const touchPadRef = useRef<HTMLDivElement | null>(null);
   const p1KeysRef = useRef({
     left: false,
     right: false,
@@ -113,7 +116,6 @@ export function GameStage({
 
       const key = e.key;
 
-      // Player 1: W, A, S, D
       if (key === 'a' || key === 'A') {
         if (engine.gameState === 'PLAYING') e.preventDefault();
         p1KeysRef.current.left = true;
@@ -130,9 +132,7 @@ export function GameStage({
         if (engine.gameState === 'PLAYING') e.preventDefault();
         p1KeysRef.current.down = true;
         syncKeys();
-      }
-      // Player 2: Arrow keys
-      else if (key === 'ArrowLeft') {
+      } else if (key === 'ArrowLeft') {
         if (engine.gameState === 'PLAYING') e.preventDefault();
         p2KeysRef.current.left = true;
         syncKeys();
@@ -148,9 +148,7 @@ export function GameStage({
         if (engine.gameState === 'PLAYING') e.preventDefault();
         p2KeysRef.current.down = true;
         syncKeys();
-      }
-      // Launch / Fire: Space (P1) & Enter (P2 in 2P, or P1 in 1P)
-      else if (key === ' ') {
+      } else if (key === ' ') {
         if (engine.gameState === 'PLAYING') {
           e.preventDefault();
           engine.setPlayerFireHeld(1, true);
@@ -231,24 +229,27 @@ export function GameStage({
     };
   }, [engineRef, onToggleMute]);
 
-  const mapClientXToCanvas = (clientX: number): number => {
-    const canvas = canvasRef.current;
-    if (!canvas) return CANVAS_WIDTH / 2;
-    const rect = canvas.getBoundingClientRect();
+  const mapElementXToCanvas = (
+    el: HTMLElement | null,
+    clientX: number
+  ): number => {
+    if (!el) return CANVAS_WIDTH / 2;
+    const rect = el.getBoundingClientRect();
     if (rect.width <= 0) return CANVAS_WIDTH / 2;
-    return ((clientX - rect.left) / rect.width) * CANVAS_WIDTH;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    return ratio * CANVAS_WIDTH;
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current;
     if (!engine) return;
-    engine.setPointerX(mapClientXToCanvas(e.clientX));
+    engine.setPointerX(mapElementXToCanvas(canvasRef.current, e.clientX));
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current;
     if (!engine || engine.playerMode !== '1p') return;
-    engine.setPointerX(mapClientXToCanvas(e.clientX));
+    engine.setPointerX(mapElementXToCanvas(canvasRef.current, e.clientX));
     engine.setPlayerFireHeld(1, true);
   };
 
@@ -258,10 +259,22 @@ export function GameStage({
     engine.setPlayerFireHeld(1, false);
   };
 
+  // Dedicated mobile thumb trackpad handlers (never covers the paddle)
+  const handleTouchPadMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const engine = engineRef.current;
+    if (!engine || engine.playerMode !== '1p') return;
+    engine.setPointerX(mapElementXToCanvas(touchPadRef.current, e.clientX));
+  };
+
+  const handleTouchPadDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    handleTouchPadMove(e);
+  };
+
   return (
-    <div className="w-full max-w-[1040px] mx-auto px-4 flex flex-col items-center">
-      {/* Main Arena Frame */}
-      <div className="relative w-full aspect-[3/2] max-h-[72vh] bg-[#0D1322] border border-slate-700/80 rounded-xl overflow-hidden shadow-2xl">
+    <div className="w-full max-w-[1040px] mx-auto px-2 sm:px-4 flex flex-col items-center">
+      {/* Main Arena Frame — maintains exact 3:2 ratio and fits both portrait & landscape mobile screens */}
+      <div className="relative w-full max-w-[min(100%,calc((100dvh-165px)*1.5))] md:max-w-[min(100%,calc((100dvh-195px)*1.5))] lg:max-w-[980px] aspect-[3/2] bg-[#0D1322] border border-slate-700/80 rounded-lg sm:rounded-xl overflow-hidden shadow-2xl">
         <canvas
           ref={canvasRef}
           width={CANVAS_WIDTH}
@@ -276,22 +289,22 @@ export function GameStage({
           }`}
         />
 
-        {/* TITLE MENU OVERLAY */}
+        {/* TITLE MENU OVERLAY — fixed full-screen on phones so nothing clips, absolute inside arena on sm+ */}
         {hud.gameState === 'TITLE_MENU' && (
-          <div className="absolute inset-0 bg-slate-950/82 backdrop-blur-[3px] flex items-center justify-center p-4 sm:p-6">
-            <div className="w-full max-w-lg bg-slate-900/95 border border-slate-700 rounded-xl p-5 sm:p-7 text-center shadow-xl">
+          <div className="fixed inset-0 z-30 sm:absolute sm:inset-0 bg-slate-950/88 backdrop-blur-[3px] flex items-center justify-center p-4 overflow-y-auto">
+            <div className="w-full max-w-md sm:max-w-lg bg-slate-900/95 border border-slate-700 rounded-xl p-5 sm:p-7 text-center shadow-xl my-auto">
               <p className="text-xs font-medium tracking-wide text-amber-400 mb-1">
                 DX-Ball Tarzı Arcade Platform
               </p>
-              <h2 className="font-[family-name:var(--font-display)] text-3xl sm:text-4xl font-extrabold text-slate-50 tracking-tight mb-2 text-balance">
+              <h2 className="font-[family-name:var(--font-display)] text-2xl sm:text-4xl font-extrabold text-slate-50 tracking-tight mb-2 text-balance">
                 Kinetik DX
               </h2>
-              <p className="text-sm text-slate-300 leading-relaxed mb-5">
-                Tek başına veya aynı klavyede 2 kişi olarak tuğlaları kır, güçlendiricileri yakala ve her seviyede hızlanan tempoya ayak uydur.
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4 sm:mb-5">
+                Dokunmatik, fare veya klavye ile tuğlaları kır, güçlendiricileri yakala ve her seviyede hızlanan tempoya ayak uydur.
               </p>
 
               {/* Player Mode Selector */}
-              <div className="mb-4 text-left">
+              <div className="mb-3.5 sm:mb-4 text-left">
                 <div className="text-xs font-medium text-slate-400 mb-1.5">
                   Oyun Modu
                 </div>
@@ -303,7 +316,7 @@ export function GameStage({
                         key={m.id}
                         type="button"
                         onClick={() => engineRef.current?.setPlayerMode(m.id)}
-                        className={`inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                        className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[40px] rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                           active
                             ? 'bg-sky-500 text-slate-950 font-semibold'
                             : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
@@ -319,15 +332,15 @@ export function GameStage({
                     );
                   })}
                 </div>
-                <p className="text-xs text-slate-400 mt-1.5">
+                <p className="text-[11px] sm:text-xs text-slate-400 mt-1.5">
                   {hud.playerMode === '2p'
                     ? '1. Oyuncu: W, A, S, D + Boşluk · 2. Oyuncu: Yön Tuşları + Enter'
-                    : 'Fare imleci, A / D veya Sol / Sağ ok tuşları ile kontrol'}
+                    : 'Telefonda parmakla kaydır · Bilgisayarda fare veya klavye'}
                 </p>
               </div>
 
               {/* Difficulty Segmented Selector */}
-              <div className="mb-5 text-left">
+              <div className="mb-4 sm:mb-5 text-left">
                 <div className="text-xs font-medium text-slate-400 mb-1.5">
                   Zorluk Seçimi
                 </div>
@@ -339,7 +352,7 @@ export function GameStage({
                         key={d.id}
                         type="button"
                         onClick={() => engineRef.current?.setDifficulty(d.id)}
-                        className={`px-3 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                        className={`px-2 sm:px-3 min-h-[40px] rounded-md text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                           active
                             ? 'bg-amber-500 text-slate-950 font-semibold'
                             : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
@@ -350,7 +363,7 @@ export function GameStage({
                     );
                   })}
                 </div>
-                <p className="text-xs text-slate-400 mt-1.5">
+                <p className="text-[11px] sm:text-xs text-slate-400 mt-1.5">
                   {DIFFICULTIES.find((d) => d.id === hud.difficulty)?.desc}
                 </p>
               </div>
@@ -358,14 +371,14 @@ export function GameStage({
               <button
                 type="button"
                 onClick={() => engineRef.current?.startNewGame()}
-                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                className="w-full inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>Oyuna Başla</span>
               </button>
 
               {hud.highScore > 0 && (
-                <div className="mt-3.5 text-xs text-slate-400 font-mono tabular-nums">
+                <div className="mt-3 text-xs text-slate-400 font-mono tabular-nums">
                   En Yüksek Skor: {hud.highScore.toLocaleString('tr-TR')} · En İyi Seviye: {hud.bestLevel}
                 </div>
               )}
@@ -375,7 +388,7 @@ export function GameStage({
 
         {/* PAUSED OVERLAY */}
         {hud.gameState === 'PAUSED' && (
-          <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center p-6">
+          <div className="fixed inset-0 z-30 sm:absolute sm:inset-0 bg-slate-950/80 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
             <div className="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-xl p-6 text-center shadow-xl">
               <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-slate-50 mb-1">
                 Oyun Duraklatıldı
@@ -388,7 +401,7 @@ export function GameStage({
                 <button
                   type="button"
                   onClick={() => engineRef.current?.togglePause()}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-sm font-semibold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors whitespace-nowrap"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>Devam Et</span>
@@ -396,7 +409,7 @@ export function GameStage({
                 <button
                   type="button"
                   onClick={() => engineRef.current?.startNewGame()}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-sm font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors whitespace-nowrap"
                 >
                   <RotateCcw className="w-4 h-4" />
                   <span>Baştan Başla</span>
@@ -404,7 +417,7 @@ export function GameStage({
                 <button
                   type="button"
                   onClick={() => engineRef.current?.returnToTitle()}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 rounded-lg transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 rounded-lg transition-colors whitespace-nowrap"
                 >
                   <Home className="w-4 h-4" />
                   <span>Ana Menü</span>
@@ -416,12 +429,12 @@ export function GameStage({
 
         {/* LEVEL CLEAR / ROUND SUMMARY OVERLAY */}
         {hud.gameState === 'ROUND_SUMMARY' && (
-          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-[3px] flex items-center justify-center p-6">
-            <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-xl p-6 sm:p-7 text-center shadow-xl">
+          <div className="fixed inset-0 z-30 sm:absolute sm:inset-0 bg-slate-950/85 backdrop-blur-[3px] flex items-center justify-center p-4 overflow-y-auto">
+            <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-xl p-5 sm:p-7 text-center shadow-xl">
               <p className="text-xs font-medium text-emerald-400 mb-1">
                 Seviye {hud.level} Tamamlandı
               </p>
-              <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-slate-50 mb-5">
+              <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-slate-50 mb-4 sm:mb-5">
                 {hud.levelName} Temizlendi
               </h2>
 
@@ -479,7 +492,7 @@ export function GameStage({
               <button
                 type="button"
                 onClick={() => engineRef.current?.startNextLevel()}
-                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors whitespace-nowrap"
+                className="w-full inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors whitespace-nowrap"
               >
                 <span>Sonraki Seviyeye Geç</span>
                 <ArrowRight className="w-4 h-4" />
@@ -490,12 +503,12 @@ export function GameStage({
 
         {/* GAME OVER OVERLAY */}
         {hud.gameState === 'GAME_OVER' && (
-          <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-[3px] flex items-center justify-center p-6">
-            <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-xl p-6 sm:p-7 text-center shadow-xl">
+          <div className="fixed inset-0 z-30 sm:absolute sm:inset-0 bg-slate-950/88 backdrop-blur-[3px] flex items-center justify-center p-4 overflow-y-auto">
+            <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-xl p-5 sm:p-7 text-center shadow-xl">
               <p className="text-xs font-medium text-rose-400 mb-1">
                 {hud.isNewHighScore ? 'Yeni Rekor Kırıldı' : 'Tüm Canlar Tükendi'}
               </p>
-              <h2 className="font-[family-name:var(--font-display)] text-3xl font-extrabold text-slate-50 mb-5">
+              <h2 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-extrabold text-slate-50 mb-4 sm:mb-5">
                 Oyun Bitti
               </h2>
 
@@ -549,7 +562,7 @@ export function GameStage({
                 <button
                   type="button"
                   onClick={() => engineRef.current?.startNewGame()}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors whitespace-nowrap"
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 min-h-[48px] text-sm font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors whitespace-nowrap"
                 >
                   <RotateCcw className="w-4 h-4" />
                   <span>Tekrar Oyna</span>
@@ -557,7 +570,7 @@ export function GameStage({
                 <button
                   type="button"
                   onClick={() => engineRef.current?.returnToTitle()}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[48px] text-sm font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors whitespace-nowrap"
                 >
                   <Home className="w-4 h-4" />
                   <span>Ana Menü</span>
@@ -568,9 +581,9 @@ export function GameStage({
         )}
       </div>
 
-      {/* Active Power-Up Timers Strip (Never covers canvas) */}
-      <div className="w-full min-h-[34px] mt-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-4">
+      {/* Active Power-Up Timers Strip */}
+      <div className="w-full max-w-[980px] min-h-[28px] mt-1.5 sm:mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {hud.activeEffects.length > 0 ? (
             hud.activeEffects.map((eff) => {
               const meta = POWERUP_META[eff.type];
@@ -581,7 +594,7 @@ export function GameStage({
               return (
                 <div
                   key={eff.key}
-                  className="flex items-center gap-2 bg-slate-900/90 border border-slate-800 rounded-md px-2.5 py-1"
+                  className="flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 rounded-md px-2 py-1"
                 >
                   <span
                     className="font-semibold"
@@ -589,7 +602,7 @@ export function GameStage({
                   >
                     {eff.label}
                   </span>
-                  <div className="w-12 h-1.5 bg-slate-800 rounded-sm overflow-hidden">
+                  <div className="w-10 sm:w-12 h-1.5 bg-slate-800 rounded-sm overflow-hidden">
                     <div
                       className="h-full transition-all duration-100"
                       style={{
@@ -605,7 +618,7 @@ export function GameStage({
               );
             })
           ) : (
-            <span className="text-slate-500">
+            <span className="hidden md:inline text-slate-500">
               {hud.playerMode === '2p'
                 ? '1. Oyuncu: W, A, S, D + Boşluk · 2. Oyuncu: Yön Tuşları + Enter · P: Duraklat'
                 : 'Fare ile sürükle veya A/D · Sol/Sağ ok tuşlarıyla hareket et · Boşluk/Tıkla: Topu Fırlat & Lazer'}
@@ -619,6 +632,37 @@ export function GameStage({
           </div>
         )}
       </div>
+
+      {/* Dedicated Ergonomic Mobile Thumb Control Zone (portrait phones only, never obscures the paddle) */}
+      {hud.gameState === 'PLAYING' && hud.playerMode === '1p' && (
+        <div className="md:hidden [@media(max-height:520px)]:hidden w-full mt-2 flex items-stretch gap-2.5 pb-[env(safe-area-inset-bottom)]">
+          <div
+            ref={touchPadRef}
+            onPointerDown={handleTouchPadDown}
+            onPointerMove={handleTouchPadMove}
+            className="flex-1 min-h-[76px] bg-slate-900/90 border border-slate-700/80 rounded-xl flex flex-col items-center justify-center gap-1 touch-none select-none active:border-amber-400/70 transition-colors px-3"
+            aria-label="Raketi yatay hareket ettirmek için parmağınızı kaydırın"
+          >
+            <MoveHorizontal className="w-5 h-5 text-slate-400" />
+            <span className="text-[11px] font-medium text-slate-400 text-center">
+              Raketi kaydır
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onPointerDown={() => engineRef.current?.setPlayerFireHeld(1, true)}
+            onPointerUp={() => engineRef.current?.setPlayerFireHeld(1, false)}
+            onPointerCancel={() =>
+              engineRef.current?.setPlayerFireHeld(1, false)
+            }
+            className="min-w-[92px] min-h-[76px] px-3 bg-amber-400 active:bg-amber-300 text-slate-950 font-bold text-xs rounded-xl flex flex-col items-center justify-center gap-1 touch-none select-none shadow-lg"
+          >
+            <Crosshair className="w-5 h-5" />
+            <span>Fırlat</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

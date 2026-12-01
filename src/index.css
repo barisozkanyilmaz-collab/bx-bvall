@@ -13,5 +13,7 @@
     background-color: #0b101b;
     color: #f1f5f9;
     overflow-x: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
   }
 }

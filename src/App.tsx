@@ -67,8 +67,8 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0B101B] text-slate-100 flex flex-col justify-between">
-      <div>
+    <div className="min-h-[100dvh] bg-[#0B101B] text-slate-100 flex flex-col justify-between">
+      <div className="flex-1 flex flex-col">
         <HudBar
           hud={hud}
           muted={muted}
@@ -76,7 +76,7 @@ export default function App() {
           onTogglePause={handleTogglePause}
         />
 
-        <main className="mt-1">
+        <main className="mt-1 flex-1 flex flex-col justify-start sm:justify-center">
           <GameStage
             engineRef={engineRef}
             hud={hud}
@@ -86,8 +86,8 @@ export default function App() {
         </main>
       </div>
 
-      {/* Compact Reference Footer (Controls, Brick Types & Power-Up Legend) */}
-      <footer className="w-full max-w-[1040px] mx-auto px-4 py-4 mt-2 border-t border-slate-800/80">
+      {/* Desktop Reference Footer (hidden on phones so mobile fits 100% in viewport without scrolling) */}
+      <footer className="hidden md:block w-full max-w-[1040px] mx-auto px-4 py-4 mt-2 border-t border-slate-800/80">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-slate-400">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="text-slate-300 font-medium">Kontroller:</span>
