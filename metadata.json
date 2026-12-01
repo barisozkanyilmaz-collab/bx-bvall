@@ -1,0 +1,6 @@
+{
+  "name": "Kinetik DX — Tuğla Kırma",
+  "description": "Fare ve klavye kontrollü, her seviyede artan hız ve değişen tuğla düzenine sahip DX-Ball tarzı klasik arcade tuğla kırma oyunu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

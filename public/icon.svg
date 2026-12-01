@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#0B101B" />
+    </linearGradient>
+    <linearGradient id="paddle" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="50%" stop-color="#94A3B8" />
+      <stop offset="100%" stop-color="#334155" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)" />
+  <!-- Top Brick Row -->
+  <rect x="86" y="110" width="104" height="40" rx="6" fill="#EF4444" />
+  <rect x="86" y="110" width="104" height="7" rx="3" fill="#FCA5A5" />
+  <rect x="204" y="110" width="104" height="40" rx="6" fill="#F59E0B" />
+  <rect x="204" y="110" width="104" height="7" rx="3" fill="#FDE68A" />
+  <rect x="322" y="110" width="104" height="40" rx="6" fill="#10B981" />
+  <rect x="322" y="110" width="104" height="7" rx="3" fill="#6EE7B7" />
+  <!-- Second Brick Row -->
+  <rect x="86" y="164" width="104" height="40" rx="6" fill="#0EA5E9" />
+  <rect x="86" y="164" width="104" height="7" rx="3" fill="#7DD3FC" />
+  <rect x="322" y="164" width="104" height="40" rx="6" fill="#8B5CF6" />
+  <rect x="322" y="164" width="104" height="7" rx="3" fill="#C4B5FD" />
+  <!-- Ball & Trail -->
+  <circle cx="236" cy="306" r="10" fill="#38BDF8" opacity="0.25" />
+  <circle cx="250" cy="282" r="14" fill="#38BDF8" opacity="0.45" />
+  <circle cx="268" cy="252" r="24" fill="#F8FAFC" />
+  <circle cx="261" cy="245" r="8" fill="#FFFFFF" />
+  <!-- Paddle -->
+  <rect x="136" y="382" width="240" height="30" rx="15" fill="url(#paddle)" />
+  <rect x="136" y="382" width="38" height="30" rx="15" fill="#F59E0B" />
+  <rect x="338" y="382" width="38" height="30" rx="15" fill="#F59E0B" />
+  <rect x="220" y="394" width="72" height="6" rx="3" fill="#38BDF8" />
+</svg>
